@@ -8,9 +8,17 @@ const shape = (v) => (Array.isArray(v) ? [v.length ? shape(v[0]) : 'empty'] : v 
   ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'api_key' || k === 'key' ? 'hidden' : shape(x)])) : typeof v);
 const show = (label, v) => console.log(`\n## ${label}\n${JSON.stringify(shape(v))}`);
 
-const created = await (await fetch(`${base}/v1/sandbox/tenants`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'smoke-test' }),
-})).json();
+// The sandbox is flaky, so creating the tenant is retried too.
+let created;
+for (let attempt = 1; ; attempt++) {
+  const res = await fetch(`${base}/v1/sandbox/tenants`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'smoke-test' }),
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  if (res?.ok) { created = await res.json(); break; }
+  if (attempt === 6) throw new Error(`Could not create a tenant (${res?.status || 'no response'})`);
+  await new Promise((r) => setTimeout(r, 3000 * attempt));
+}
 show('tenant', created);
 const apiKey = created.api_key || created.key || created.apiKey || created.token || created.data?.api_key;
 if (!apiKey) throw new Error('No key found in tenant response (see shape above)');
