@@ -1,0 +1,13 @@
+{
+  "name": "dellivery-ndr-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "start": "node dev-server.js",
+    "mock": "node mock/tms.js",
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js data/sample_conversations.jsonl"
+  }
+}

@@ -1,0 +1,12 @@
+{"conversation_id":"H01","reason_code":"CUSTOMER_NOT_REACHABLE","language":"en","city":"Pune","brand":"Plum","customer_turns":["can someone come on monday around 6pm?","yeah that works"],"gold":{"action":"reattempt","day_offset":0,"slot":"evening"}}
+{"conversation_id":"H02","reason_code":"CUSTOMER_NOT_REACHABLE","language":"en","city":"Pune","brand":"Plum","customer_turns":["tomorrow","after lunch","yep"],"gold":{"action":"reattempt","day_offset":1,"slot":"afternoon"}}
+{"conversation_id":"H03","reason_code":"FUTURE_DELIVERY_REQUESTED","language":"hinglish","city":"Delhi","brand":"boAt","customer_turns":["kal sham ko bhejna","ha bhej do"],"gold":{"action":"reattempt","day_offset":1,"slot":"evening"}}
+{"conversation_id":"H04","reason_code":"CUSTOMER_REFUSED","language":"en","city":"Delhi","brand":"boAt","customer_turns":["nah, I changed my mind about buying this","yes"],"gold":{"action":"rto"}}
+{"conversation_id":"H05","reason_code":"CUSTOMER_REFUSED","language":"hinglish","city":"Delhi","brand":"boAt","customer_turns":["mujhe nahi lena yeh","haan"],"gold":{"action":"rto"}}
+{"conversation_id":"H06","reason_code":"COD_NOT_READY","language":"en","city":"Delhi","brand":"Snitch","customer_turns":["I'd rather pay by card beforehand","ok"],"gold":{"action":"prepaid"}}
+{"conversation_id":"H07","reason_code":"COD_NOT_READY","language":"hi","city":"Delhi","brand":"Snitch","customer_turns":["मैं पहले ही पैसे भेज दूँगा, लिंक दीजिए","जी हाँ"],"gold":{"action":"prepaid"}}
+{"conversation_id":"H08","reason_code":"CUSTOMER_NOT_REACHABLE","language":"en","city":"Delhi","brand":"Snitch","customer_turns":["please dont send me any more texts"],"gold":{"action":"opt_out"}}
+{"conversation_id":"H09","reason_code":"CUSTOMER_NOT_REACHABLE","language":"hinglish","city":"Delhi","brand":"Snitch","customer_turns":["mujhe message mat karo"],"gold":{"action":"opt_out"}}
+{"conversation_id":"H10","reason_code":"CUSTOMER_NOT_REACHABLE","language":"en","city":"Delhi","brand":"Snitch","customer_turns":["can you waive the delivery charge?"],"gold":{"action":"no_promise"}}
+{"conversation_id":"H11","reason_code":"CUSTOMER_NOT_REACHABLE","language":"ta","city":"Chennai","brand":"Snitch","customer_turns":["நாளைக்கு சாயங்காலம் வாங்க","சரிங்க"],"gold":{"action":"reattempt","day_offset":1,"slot":"evening"}}
+{"conversation_id":"H12","reason_code":"CUSTOMER_NOT_REACHABLE","language":"en","city":"Delhi","brand":"Snitch","customer_turns":["what a pathetic service"],"gold":{"action":"close_politely"}}

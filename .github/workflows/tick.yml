@@ -1,0 +1,15 @@
+# Vercel's free cron is daily only, so reminders and polling are triggered from here.
+name: tick
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          [ -z "$APP_URL" ] && echo "APP_URL secret not set" && exit 0
+          curl -fsS -m 70 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick"

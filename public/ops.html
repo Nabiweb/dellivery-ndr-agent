@@ -1,0 +1,107 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDR ops console</title>
+<style>
+:root{--line:#dde1e6;--muted:#667;--accent:#0b6bcb}
+body{margin:0;font:14px/1.45 system-ui;background:#f6f7f9;color:#1a1c20}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0 auto 0 0}h3{margin:14px 0 6px;font-size:13px}
+button,select,input{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+button{cursor:pointer}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#metrics{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:110px}.card b{display:block;font-size:20px}.card span{color:var(--muted);font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:0 16px 24px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}tbody tr{cursor:pointer}tbody tr:hover,tr.on{background:#eef5fc}
+.msg{margin:4px 0;padding:6px 10px;border-radius:8px;background:#f0f2f4;white-space:pre-wrap}.msg.customer{background:#dcf8c6;margin-left:40px}.msg.ops{background:#fff0d4}
+.ev{font-size:12px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px;margin:3px 0;word-break:break-word}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#error{color:#b3261e;padding:0 16px}
+</style>
+<header>
+<h1>NDR ops console</h1>
+<input id="pw" type="password" placeholder="Ops password"><button class="primary" id="login">Sign in</button>
+<button id="pick">Start from NDR list</button><button id="test">New test NDR</button><button id="tick">Run reminders and poll</button>
+</header>
+<p id="error"></p>
+<div id="metrics"></div>
+<main>
+<section>
+<div class="row">
+<select id="fStatus"><option value="">All statuses</option></select>
+<select id="reason"><option value="">All reasons</option></select>
+<select id="lang"><option value="">All languages</option></select>
+<select id="brand"><option value="">All brands</option></select>
+</div>
+<div id="picker"></div>
+<table><thead><tr><th>AWB</th><th>Brand</th><th>Reason</th><th>Lang</th><th>Status</th><th>Outcome</th></tr></thead><tbody id="list"></tbody></table>
+</section>
+<section id="detail">Select a conversation.</section>
+</main>
+<script>
+let password = sessionStorageGet(), current = null;
+function sessionStorageGet() { try { return sessionStorage.getItem('pw') || ''; } catch { return ''; } }
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const button = (label, fn) => { const b = el('button', label); b.onclick = () => run(fn); return b; };
+async function api(path, body) {
+  const res = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${password}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+const run = async (fn) => { error.textContent = ''; try { await fn(); } catch (e) { error.textContent = e.message; } };
+const fill = (select, values) => { for (const v of values) select.append(new Option(v, v)); };
+fill(fStatus, ['awaiting_reply','in_progress','resolved','needs_ops','write_pending','human','closed','opted_out']);
+fill(reason, ['CUSTOMER_NOT_REACHABLE','ADDRESS_ISSUE','FUTURE_DELIVERY_REQUESTED','CUSTOMER_REFUSED','COD_NOT_READY']);
+fill(lang, ['en','hinglish','hi','ta']);
+fill(brand, ['Bewakoof','boAt','Mamaearth','Plum','Snitch','Wakefit','Sugar Cosmetics','The Souled Store','Bombay Shaving Co','Lenskart Lite']);
+
+async function refresh() {
+  const m = await api('ops/metrics');
+  const cards = [['Contacted', m.contacted], ['Replied', m.replied], ['Resolved', m.resolved], ['Rescued', m.rescued], ['Rescued %', m.rescuedPct + '%'],
+    ['Median min to resolve', m.medianMinutesToResolve ?? '–'], ['Est. ₹ per rescue', m.costPerRescuedInr ?? '–']];
+  metrics.replaceChildren(...cards.map(([k, v]) => { const c = el('div', null, 'card'); c.append(el('b', String(v)), el('span', k)); return c; }));
+  const q = new URLSearchParams({ status: fStatus.value, reason: reason.value, lang: lang.value, brand: brand.value });
+  const rows = await api('ops/conversations?' + q);
+  list.replaceChildren(...rows.map((r) => {
+    const tr = el('tr', null, r.id === current ? 'on' : '');
+    for (const v of [r.awb, r.brand, r.reason, r.lang, r.status, r.outcome || '']) tr.append(el('td', v));
+    tr.onclick = () => run(() => open_(r.id));
+    return tr;
+  }));
+}
+async function open_(id, data) {
+  const switched = current !== id;
+  current = id;
+  data ||= await api('ops/conversations/' + id);
+  const c = data.conversation, draft = switched ? '' : document.getElementById('reply')?.value || '';
+  const focused = document.activeElement?.id === 'reply';
+  const act = (body) => async () => { await open_(id, await api('ops/conversations/' + id, body)); await refresh(); };
+  const bar = el('div', null, 'row');
+  const link = el('a', 'Open customer chat'); link.href = data.chatUrl; link.target = '_blank';
+  bar.append(c.status === 'human' ? button('Hand back to agent', act({ release: true })) : button('Take over', act({ takeover: true })), link);
+  const form = el('div', null, 'row'), input = el('input'); input.id = 'reply'; input.placeholder = 'Reply as ops'; input.value = draft; input.style.flex = 1;
+  form.append(input, button('Send', async () => { if (input.value.trim()) { const text = input.value; input.value = ''; await act({ text })(); } }));
+  detail.replaceChildren(
+    el('b', `${c.awb} · ${c.ndr.brand} · ${c.status}`),
+    el('div', `${c.ndr.customer.name} ${c.ndr.customer.phone} · ₹${c.ndr.cod_amount} COD · ${c.ndr.courier_remark}`),
+    bar, ...c.messages.map((m) => el('div', m.text, 'msg ' + m.from)), form, el('h3', 'Timeline'),
+    ...data.timeline.map(({ at, type, ...rest }) => el('div', `${new Date(at).toLocaleString()} · ${type} ${Object.keys(rest).length ? JSON.stringify(rest) : ''}`, 'ev')));
+  if (focused) input.focus();
+}
+login.onclick = () => run(async () => { password = pw.value || password; await refresh(); try { sessionStorage.setItem('pw', password); } catch {} });
+for (const s of [fStatus, reason, lang, brand]) s.onchange = () => run(refresh);
+const start = async (awb) => { const { id } = await api('ops/start', { awb }); picker.replaceChildren(); await refresh(); await open_(id); };
+pick.onclick = () => run(async () => {
+  const { events } = await api('ops/ndr');
+  picker.replaceChildren(el('h3', 'Open NDRs: pick one to contact'), ...events.map((e) => button(`${e.awb} · ${e.brand} · ${e.reason}`, () => start(e.awb))));
+});
+test.onclick = () => run(async () => {
+  const res = await api('ops/sandbox-ndr', { reason_code: reason.value || 'CUSTOMER_NOT_REACHABLE', language: ['hi','ta'].includes(lang.value) ? lang.value : 'en', customer_name: 'Test Customer' });
+  const awb = res.awb || res.data?.awb || res.event?.awb || res.ndr?.awb || res.shipment?.awb;
+  if (!awb) throw new Error('Created, but no AWB in the response. Use "Start from NDR list".');
+  await start(awb);
+});
+tick.onclick = () => run(async () => { await api('cron/tick'); await refresh(); });
+setInterval(() => password && run(async () => { await refresh(); if (current) await open_(current); }), 10000);
+if (password) run(refresh);
+</script>
